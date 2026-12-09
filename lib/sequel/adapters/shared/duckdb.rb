@@ -1271,13 +1271,14 @@ module Sequel
 
       # Helper method for binary data literal appending
       def literal_blob_append(sql, blob)
-        # DuckDB expects BLOB literals in hex format without \x prefix
-        sql << "'#{blob.unpack1("H*")}'"
+        sql << literal_blob(blob)
       end
 
-      # Literal conversion for binary data (BLOB type)
+      # Literal conversion for binary data (BLOB type). DuckDB casts a plain string
+      # to BLOB byte for byte, so '0001ff' would store the six bytes "0001ff". Each
+      # byte is written as a \xHH escape in DuckDB's blob literal: '\x00\x01\xFF'::BLOB.
       def literal_blob(blob)
-        "'#{blob.unpack1("H*")}'"
+        "'#{blob.each_byte.map { |byte| format("\\x%02X", byte) }.join}'::BLOB"
       end
 
       # DuckDB-specific implementation of date arithmetic

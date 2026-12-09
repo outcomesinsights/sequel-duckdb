@@ -306,17 +306,6 @@ class TypeTest < SequelDuckDBTest::TestCase
       retrieved_blob = record[:blob_field]
       retrieved_binary = record[:binary_field]
 
-      # DuckDB returns BLOB data as hex string, so we need to convert it back
-      if retrieved_blob.is_a?(String) && retrieved_blob.match?(/\A[0-9a-fA-F]*\z/) && !retrieved_blob.empty?
-        # Convert hex string back to binary
-        retrieved_blob = [ retrieved_blob ].pack("H*").b
-      end
-
-      if retrieved_binary.is_a?(String) && retrieved_binary.match?(/\A[0-9a-fA-F]*\z/) && !retrieved_binary.empty?
-        # Convert hex string back to binary
-        retrieved_binary = [ retrieved_binary ].pack("H*").b
-      end
-
       assert_equal binary_data, retrieved_blob, "BLOB field should match inserted binary data"
       assert_equal binary_data, retrieved_binary, "Binary field should match inserted binary data"
     end
@@ -690,33 +679,33 @@ class TypeTest < SequelDuckDBTest::TestCase
     dataset = db[:test_table]
 
     # Test basic binary data literal
-    binary_data = "binary data".b
+    binary_data = "binary".b
     sql = dataset.literal(binary_data)
-    # Binary data should be converted to hex format for DuckDB (without \x prefix)
-    expected = "'#{binary_data.unpack1("H*")}'"
+    # Binary data becomes a DuckDB blob literal with one \xHH escape per byte
+    expected = %('\\x62\\x69\\x6E\\x61\\x72\\x79'::BLOB)
 
-    assert_equal expected, sql, "Binary data should be converted to hex format"
+    assert_equal expected, sql, "Binary data should be a blob literal"
 
     # Test binary data with null bytes
     binary_data = "\x00\x01\x02\x03".b
     sql = dataset.literal(binary_data)
-    expected = "'00010203'"
+    expected = %('\\x00\\x01\\x02\\x03'::BLOB)
 
-    assert_equal expected, sql, "Binary data with null bytes should be hex encoded"
+    assert_equal expected, sql, "Binary data with null bytes should be escaped"
 
     # Test empty binary data
     binary_data = "".b
     sql = dataset.literal(binary_data)
-    expected = "''"
+    expected = "''::BLOB"
 
-    assert_equal expected, sql, "Empty binary data should produce empty hex"
+    assert_equal expected, sql, "Empty binary data should produce an empty blob"
 
     # Test binary data with high byte values
     binary_data = "\xFF\xFE\xFD".b
     sql = dataset.literal(binary_data)
-    expected = "'fffefd'"
+    expected = %('\\xFF\\xFE\\xFD'::BLOB)
 
-    assert_equal expected, sql, "High byte values should be hex encoded"
+    assert_equal expected, sql, "High byte values should be escaped"
   end
 
   def test_literal_numeric_precision_handling
@@ -853,11 +842,6 @@ class TypeTest < SequelDuckDBTest::TestCase
     record = db[:conversion_edge_test].where(id: 5).first
     retrieved_binary = record[:blob_field]
 
-    # DuckDB returns BLOB data as hex string, so we need to convert it back
-    if retrieved_binary.is_a?(String) && retrieved_binary.match?(/\A[0-9a-fA-F]*\z/) && !retrieved_binary.empty?
-      retrieved_binary = [ retrieved_binary ].pack("H*").b
-    end
-
     assert_equal binary_data, retrieved_binary, "Binary data should be preserved"
   end
 
@@ -929,15 +913,15 @@ class TypeTest < SequelDuckDBTest::TestCase
     binary_data = "test\x00data".b
     dataset = db[:files].where(content: binary_data)
     sql = dataset.sql
-    expected_hex = binary_data.unpack1("H*")
+    expected_blob = %('\\x74\\x65\\x73\\x74\\x00\\x64\\x61\\x74\\x61'::BLOB)
 
-    assert_match(/"content" = '#{expected_hex}'/, sql, "Binary data in WHERE should be hex encoded")
+    assert_includes sql, %("content" = #{expected_blob}), "Binary data in WHERE should be a blob literal"
 
     # Test binary data in INSERT statements
     dataset = db[:files]
     insert_sql = dataset.insert_sql(name: "test.bin", content: binary_data)
 
-    assert_match(/content.*'#{expected_hex}'/, insert_sql, "Binary data in INSERT should be hex encoded")
+    assert_includes insert_sql, expected_blob, "Binary data in INSERT should be a blob literal"
   end
 
   def test_numeric_precision_in_sql_context

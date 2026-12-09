@@ -434,17 +434,8 @@ class EndToEndTest < SequelDuckDBTest::TestCase
     # Verify boolean type
     assert_equal test_data[:boolean_field], retrieved[:boolean_field]
 
-    # Verify binary type (may need special handling)
-    skip unless retrieved[:blob_field].is_a?(String)
-
-    # DuckDB might return binary data as hex string
-    if retrieved[:blob_field].match?(/\A[0-9a-fA-F]+\z/)
-      retrieved_binary = [ retrieved[:blob_field] ].pack("H*").b
-
-      assert_equal test_data[:blob_field], retrieved_binary
-    else
-      assert_equal test_data[:blob_field], retrieved[:blob_field]
-    end
+    # Verify binary type
+    assert_equal test_data[:blob_field], retrieved[:blob_field]
   end
 
   def test_sequel_model_integration_comprehensive
