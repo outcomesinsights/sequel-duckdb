@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.3] - 2026-12-09
+
+### Changed
+
+- A binary string (a `Sequel.blob`, or any ASCII-8BIT `String`) is now written as a
+  DuckDB blob literal, `'\x00\x01\xFF'::BLOB`, not as hex text, `'0001ff'`. Rows that
+  an earlier version wrote to a BLOB column hold the hex text as bytes. To repair such a
+  column, run `UPDATE <table> SET <column> = unhex(decode(<column>))`.
+
+### Fixed
+
+- **blob:** Store BLOB values as their bytes, not their hex text ([3b83aea](https://github.com/outcomesinsights/sequel-duckdb/commit/3b83aeabd3e48b0c3a7be8353a699db8279b7a9d))
+
 ## [0.4.2] - 2026-10-27
 
 ### Changed
@@ -382,3 +395,5 @@ tag-based release workflow.
 [0.3.1]: https://github.com/outcomesinsights/sequel-duckdb/compare/v0.3.0...v0.3.1
 [0.4.0]: https://github.com/outcomesinsights/sequel-duckdb/compare/v0.3.1...v0.4.0
 [0.4.1]: https://github.com/outcomesinsights/sequel-duckdb/compare/v0.4.0...v0.4.1
+[0.4.2]: https://github.com/outcomesinsights/sequel-duckdb/compare/v0.4.1...v0.4.2
+[0.4.3]: https://github.com/outcomesinsights/sequel-duckdb/compare/v0.4.2...v0.4.3
