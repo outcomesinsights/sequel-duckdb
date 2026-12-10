@@ -91,7 +91,9 @@ via trusted publishing when a `v*` tag is pushed. To cut one:
 5. Push the matching tag, e.g. `git tag v0.3.0 && git push origin v0.3.0`.
    The workflow refuses a tag that does not equal `v` + `VERSION`, a commit
    that is not on main, or one without a green `main.yml` run from a push to
-   main. It confirms rubygems.org serves the version afterwards. `v*` tags
+   main. It confirms rubygems.org serves the version afterwards. Then it
+   creates the GitHub Release for the tag, with that version's `CHANGELOG.md`
+   section as the notes. It refuses to run if that section is missing. `v*` tags
    cannot be moved or deleted once pushed (repository ruleset).
 
 Commit types decide what reaches the changelog:
